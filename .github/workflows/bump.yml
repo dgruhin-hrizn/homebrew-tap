@@ -1,0 +1,39 @@
+name: Bump Dashledge cask
+
+# Reads Dashledge's latest GitHub release and updates Casks/dashledge.rb to it.
+# Runs every 6 hours and on demand; it commits only when the version changed.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the cask to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --repo dgruhin-hrizn/dashledge --json tagName -q .tagName)
+          version=${tag#v}
+          current=$(sed -nE 's/^  version "(.*)"/\1/p' Casks/dashledge.rb)
+          if [ "$version" = "$current" ]; then
+            echo "Cask already at $version"; exit 0
+          fi
+          sum_url="https://github.com/dgruhin-hrizn/dashledge/releases/download/${tag}/Dashledge-${tag}-macOS-arm64.zip.sha256"
+          sha=$(curl -fsSL "$sum_url" | awk '{print $1}')
+          # Check the checksum against the ZIP itself before publishing it.
+          curl -fsSL -o app.zip "https://github.com/dgruhin-hrizn/dashledge/releases/download/${tag}/Dashledge-${tag}-macOS-arm64.zip"
+          echo "${sha}  app.zip" | sha256sum -c -
+          rm app.zip
+          sed -i -E "s/^  version \".*\"/  version \"${version}\"/; s/^  sha256 \".*\"/  sha256 \"${sha}\"/" Casks/dashledge.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "dashledge ${version}"
+          git push
