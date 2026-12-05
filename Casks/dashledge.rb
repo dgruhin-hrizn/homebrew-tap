@@ -1,6 +1,6 @@
 cask "dashledge" do
-  version "0.34.0"
-  sha256 "0bc5ec9eb97cf1e2da5307f55ad3633489188f386302cbbb37d57ceae5c1728f"
+  version "0.35.0"
+  sha256 "9ae507d694dfcd883565e1641d600b09d90103e46ff472eb268f65accfbf5508"
 
   url "https://github.com/dgruhin-hrizn/dashledge/releases/download/v#{version}/Dashledge-v#{version}-macOS-arm64.zip",
       verified: "github.com/dgruhin-hrizn/dashledge/"
